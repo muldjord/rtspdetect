@@ -1,0 +1,52 @@
+[video]
+rtsp_url = rtsp://YOURCAMIP:8554/cam
+rtsp_transport_tcp = true
+rtsp_timeout_seconds = 30
+reconnect_seconds = 5
+frame_skip = 2
+
+[model]
+model_path = /home/user/models/yolov8n.onnx
+input_width = 640
+input_height = 640
+confidence_threshold = 0.35
+nms_threshold = 0.45
+
+[detection]
+cooldown_seconds = 10
+
+[mqtt]
+mqtt_host = MQTTHOSTIP
+mqtt_port = 1883
+mqtt_username = YOURUSER
+mqtt_password = YOURPASS
+
+mqtt_client_id = rtspdetect
+base_topic = rtspdetect
+
+discovery_prefix = homeassistant
+device_id = rtspdetect
+device_name = RTSP Detector
+
+publish_initial_off = true
+
+# All areas use the same fixed size.
+[areas]
+area_width = 640
+area_height = 480
+
+# Add as many detection [areaN] sections as needed. x/y are the top-left pixel coordinates.
+[area1]
+x = 800
+y = 150
+
+[area2]
+x = 736
+y = 596
+
+# Optional European bird classifier. Runs only after YOLO selects "bird".
+[bird_species]
+bird_species_enabled = true
+bird_species_model_path = /home/user/models/bird-species-eu-nw.onnx
+bird_species_metadata_path = /home/user/models/bird-species-eu-nw-metadata.json
+bird_species_confidence_threshold = 0.70
