@@ -18,7 +18,7 @@ static std::string jsonEscape(const std::string& input) {
     case '\r': out << "\\r"; break;
     case '\t': out << "\\t"; break;
     default:
-      if (c < 0x20) {
+      if(c < 0x20) {
 	const char* hex = "0123456789abcdef";
 	out << "\\u00" << hex[(c >> 4) & 0xf] << hex[c & 0xf];
       } else {
@@ -33,9 +33,9 @@ static std::string jsonEscape(const std::string& input) {
 Mqtt::Mqtt(const Config& cfg) : cfg_(cfg) {
   mosquitto_lib_init();
   client_ = mosquitto_new(cfg_.mqtt_client_id.c_str(), true, nullptr);
-  if (!client_) throw std::runtime_error("mosquitto_new failed");
+  if(!client_) throw std::runtime_error("mosquitto_new failed");
 
-  if (!cfg_.mqtt_username.empty()) {
+  if(!cfg_.mqtt_username.empty()) {
     mosquitto_username_pw_set(client_, cfg_.mqtt_username.c_str(),
 			      cfg_.mqtt_password.c_str());
   }
@@ -44,7 +44,7 @@ Mqtt::Mqtt(const Config& cfg) : cfg_(cfg) {
 }
 
 Mqtt::~Mqtt() {
-  if (client_) {
+  if(client_) {
     mosquitto_disconnect(client_);
     mosquitto_destroy(client_);
   }
@@ -52,18 +52,18 @@ Mqtt::~Mqtt() {
 }
 
 std::string Mqtt::eventTopic() const {
-  return cfg_.base_topic + "/event";
+  return cfg_.mqtt_base_topic + "/event";
 }
 
 std::string Mqtt::detailsTopic() const {
-  return cfg_.base_topic + "/details";
+  return cfg_.mqtt_base_topic + "/details";
 }
 
 bool Mqtt::connect() {
   const int rc = mosquitto_connect(client_, cfg_.mqtt_host.c_str(),
 				   cfg_.mqtt_port, 30);
 
-  if (rc != MOSQ_ERR_SUCCESS) {
+  if(rc != MOSQ_ERR_SUCCESS) {
     std::cerr << "MQTT connect failed: " << mosquitto_strerror(rc) << "\n";
     return false;
   }
@@ -71,10 +71,10 @@ bool Mqtt::connect() {
   mosquitto_loop_start(client_);
   publishDiscovery();
 
-  if (cfg_.publish_initial_off) {
+  if(cfg_.mqtt_publish_initial_off) {
     const char* online = "online";
     mosquitto_publish(client_, nullptr,
-		      (cfg_.base_topic + "/availability").c_str(),
+		      (cfg_.mqtt_base_topic + "/availability").c_str(),
 		      6, online, 1, true);
   }
 
@@ -83,26 +83,26 @@ bool Mqtt::connect() {
 
 void Mqtt::publishDiscovery() {
   const std::string oldTopic =
-    cfg_.discovery_prefix + "/device_automation/" + cfg_.device_id +
+    cfg_.mqtt_discovery_prefix + "/device_automation/" + cfg_.mqtt_device_id +
     "_object_detected/config";
 
   mosquitto_publish(client_, nullptr, oldTopic.c_str(), 0, nullptr, 1, true);
 
   const std::string discoveryTopic =
-    cfg_.discovery_prefix + "/event/" + cfg_.device_id +
+    cfg_.mqtt_discovery_prefix + "/event/" + cfg_.mqtt_device_id +
     "/object_detection/config";
 
   const std::string payload =
     std::string("{")
     + "\"name\":\"Object Detection\","
-    + "\"unique_id\":\"" + jsonEscape(cfg_.device_id) +
+    + "\"unique_id\":\"" + jsonEscape(cfg_.mqtt_device_id) +
     "_object_detection\","
     + "\"state_topic\":\"" + jsonEscape(detailsTopic()) + "\","
     + "\"event_types\":[\"object_detected\"],"
     + "\"icon\":\"mdi:paw\","
     + "\"device\":{"
-    "\"identifiers\":[\"" + jsonEscape(cfg_.device_id) + "\"],"
-    "\"name\":\"" + jsonEscape(cfg_.device_name) + "\","
+    "\"identifiers\":[\"" + jsonEscape(cfg_.mqtt_device_id) + "\"],"
+    "\"name\":\"" + jsonEscape(cfg_.mqtt_device_name) + "\","
     "\"manufacturer\":\"DIY\","
     "\"model\":\"C++ YOLO26 Object Detector\","
     "\"sw_version\":\"1.1.0\""
@@ -113,7 +113,7 @@ void Mqtt::publishDiscovery() {
 				   client_, nullptr, discoveryTopic.c_str(),
 				   static_cast<int>(payload.size()), payload.c_str(), 1, true);
 
-  if (rc != MOSQ_ERR_SUCCESS) {
+  if(rc != MOSQ_ERR_SUCCESS) {
     std::cerr << "MQTT discovery publish failed: "
 	      << mosquitto_strerror(rc) << "\n";
   } else {
@@ -128,7 +128,7 @@ void Mqtt::publishDetectedObjects(const std::vector<ObjectDetection> &detectedOb
 			     client_, nullptr, eventTopic().c_str(),
 			     static_cast<int>(eventPayload.size()), eventPayload.c_str(), 0, false);
 
-  if (rc != MOSQ_ERR_SUCCESS) {
+  if(rc != MOSQ_ERR_SUCCESS) {
     std::cerr << "MQTT event publish failed: "
 	      << mosquitto_strerror(rc) << "\n";
   }
@@ -143,7 +143,7 @@ void Mqtt::publishDetectedObjects(const std::vector<ObjectDetection> &detectedOb
 	 << detectedObject.confidence
 	 << ",\"area\":\"" << jsonEscape(detectedObject.area) << "\"";
     
-    if (!detectedObject.species.empty()) {
+    if(!detectedObject.species.empty()) {
       json << ",\"species\":\"" << jsonEscape(detectedObject.species)
 	   << "\",\"species_confidence\":"
 	   << std::fixed << std::setprecision(3)
@@ -159,7 +159,7 @@ void Mqtt::publishDetectedObjects(const std::vector<ObjectDetection> &detectedOb
   rc = mosquitto_publish(client_, nullptr, detailsTopic().c_str(),
 			 static_cast<int>(details.size()), details.c_str(), 0, false);
 
-  if (rc != MOSQ_ERR_SUCCESS) {
+  if(rc != MOSQ_ERR_SUCCESS) {
     std::cerr << "MQTT details publish failed: "
 	      << mosquitto_strerror(rc) << "\n";
   }

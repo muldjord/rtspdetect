@@ -26,7 +26,7 @@ int main(int argc, char** argv) {
     Mqtt mqtt(cfg);
 
     while (running && cfg.mqtt_enabled && !mqtt.connect()) {
-      std::this_thread::sleep_for(std::chrono::seconds(cfg.reconnect_seconds));
+      std::this_thread::sleep_for(std::chrono::seconds(cfg.rtsp_reconnect_seconds));
     }
 
     if(!running) return 0;
@@ -37,7 +37,7 @@ int main(int argc, char** argv) {
 
     while(running) {
       if(!video.open()) {
-	std::this_thread::sleep_for(std::chrono::seconds(cfg.reconnect_seconds));
+	std::this_thread::sleep_for(std::chrono::seconds(cfg.rtsp_reconnect_seconds));
 	continue;
       }
 
@@ -45,7 +45,7 @@ int main(int argc, char** argv) {
       cv::Mat frame;
 
       while (running && video.read(frame)) {
-	if((frameNo++ % static_cast<unsigned long>(cfg.frame_skip)) != 0) {
+	if((frameNo++ % static_cast<unsigned long>(cfg.rtsp_frame_skip)) != 0) {
 	  continue;
 	}
 
@@ -56,7 +56,7 @@ int main(int argc, char** argv) {
 	const auto now = std::chrono::steady_clock::now();
 	const bool cooldownElapsed =
 	  lastTrigger == std::chrono::steady_clock::time_point::min() ||
-	  std::chrono::duration_cast<std::chrono::seconds>(now - lastTrigger).count() >= cfg.cooldown_seconds;
+	  std::chrono::duration_cast<std::chrono::seconds>(now - lastTrigger).count() >= cfg.detection_cooldown_seconds;
 
 	if(!cooldownElapsed) continue;
 
@@ -89,7 +89,7 @@ int main(int argc, char** argv) {
       video.close();
       if(running) {
 	std::printf("RTSP stream ended, reconnecting...\n");
-	std::this_thread::sleep_for(std::chrono::seconds(cfg.reconnect_seconds));
+	std::this_thread::sleep_for(std::chrono::seconds(cfg.rtsp_reconnect_seconds));
       }
     }
   } catch (const std::exception& e) {

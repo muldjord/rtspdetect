@@ -10,27 +10,27 @@
 #include <vector>
 
 Detector::Detector(const Config& cfg) : cfg_(cfg) {
-  net_ = cv::dnn::readNetFromONNX(cfg_.model_path);
+  net_ = cv::dnn::readNetFromONNX(cfg_.onnx_model_path);
   if(net_.empty()) {
-    throw std::runtime_error("Could not load YOLO ONNX model: " + cfg_.model_path);
+    throw std::runtime_error("Could not load YOLO ONNX model: " + cfg_.onnx_model_path);
   }
 
   net_.setPreferableBackend(cv::dnn::DNN_BACKEND_OPENCV);
   net_.setPreferableTarget(cv::dnn::DNN_TARGET_CPU);
   cv::setNumThreads(2);
 
-  if(cfg_.bird_species_enabled) {
-    if(!std::ifstream(cfg_.bird_species_model_path)) {
+  if(cfg_.onnx_bird_species_enabled) {
+    if(!std::ifstream(cfg_.onnx_bird_species_model_path)) {
       throw std::runtime_error("Bird species model not found. Set bird_species_enabled=false or provide: " +
-			       cfg_.bird_species_model_path);
+			       cfg_.onnx_bird_species_model_path);
     }
-    if(!std::ifstream(cfg_.bird_species_metadata_path)) {
-      throw std::runtime_error("Bird species metadata not found: " + cfg_.bird_species_metadata_path);
+    if(!std::ifstream(cfg_.onnx_bird_species_metadata_path)) {
+      throw std::runtime_error("Bird species metadata not found: " + cfg_.onnx_bird_species_metadata_path);
     }
 
-    birdNet_ = cv::dnn::readNetFromONNX(cfg_.bird_species_model_path);
+    birdNet_ = cv::dnn::readNetFromONNX(cfg_.onnx_bird_species_model_path);
     if(birdNet_.empty()) {
-      throw std::runtime_error("Could not load bird species ONNX model: " + cfg_.bird_species_model_path);
+      throw std::runtime_error("Could not load bird species ONNX model: " + cfg_.onnx_bird_species_model_path);
     }
 
     birdNet_.setPreferableBackend(cv::dnn::DNN_BACKEND_OPENCV);
@@ -41,11 +41,11 @@ Detector::Detector(const Config& cfg) : cfg_(cfg) {
 }
 
 void Detector::loadBirdMetadata() {
-  cv::FileStorage fs(cfg_.bird_species_metadata_path,
+  cv::FileStorage fs(cfg_.onnx_bird_species_metadata_path,
 		     cv::FileStorage::READ | cv::FileStorage::FORMAT_JSON);
   if(!fs.isOpened()) {
     throw std::runtime_error("Cannot read bird metadata JSON: " +
-			     cfg_.bird_species_metadata_path);
+			     cfg_.onnx_bird_species_metadata_path);
   }
 
   cv::FileNode input = fs["input"];
@@ -84,23 +84,23 @@ std::vector<ObjectDetection> Detector::detectInRegion(const cv::Mat& region,
   if(region.empty()) return detectedObjects;
 
   // Letterbox while preserving the original aspect ratio.
-  const float scale = std::min(static_cast<float>(cfg_.input_width) / static_cast<float>(region.cols),
-			       static_cast<float>(cfg_.input_height) / static_cast<float>(region.rows));
+  const float scale = std::min(static_cast<float>(cfg_.onnx_input_width) / static_cast<float>(region.cols),
+			       static_cast<float>(cfg_.onnx_input_height) / static_cast<float>(region.rows));
 
   const int resizedWidth = std::max(1, static_cast<int>(std::round(region.cols * scale)));
   const int resizedHeight = std::max(1, static_cast<int>(std::round(region.rows * scale)));
-  const int padLeft = (cfg_.input_width - resizedWidth) / 2;
-  const int padTop = (cfg_.input_height - resizedHeight) / 2;
+  const int padLeft = (cfg_.onnx_input_width - resizedWidth) / 2;
+  const int padTop = (cfg_.onnx_input_height - resizedHeight) / 2;
 
   cv::Mat resized;
   cv::resize(region, resized, cv::Size(resizedWidth, resizedHeight), 0, 0, cv::INTER_LINEAR);
 
-  cv::Mat letterboxed(cfg_.input_height, cfg_.input_width, CV_8UC3,
+  cv::Mat letterboxed(cfg_.onnx_input_height, cfg_.onnx_input_width, CV_8UC3,
 		      cv::Scalar(114, 114, 114));
   resized.copyTo(letterboxed(cv::Rect(padLeft, padTop, resizedWidth, resizedHeight)));
 
   cv::Mat blob = cv::dnn::blobFromImage(letterboxed, 1.0 / 255.0,
-					cv::Size(cfg_.input_width, cfg_.input_height),
+					cv::Size(cfg_.onnx_input_width, cfg_.onnx_input_height),
 					cv::Scalar(), true, false);
 
   net_.setInput(blob);
@@ -185,7 +185,7 @@ std::vector<ObjectDetection> Detector::detectInRegion(const cv::Mat& region,
       }
     }
 
-    if(classId < 0 || confidence < cfg_.confidence_threshold) continue;
+    if(classId < 0 || confidence < cfg_.onnx_confidence_threshold) continue;
 
     // Standard YOLO output uses center-x, center-y, width, height
     // in network-input pixels.
@@ -202,10 +202,10 @@ std::vector<ObjectDetection> Detector::detectInRegion(const cv::Mat& region,
 
     // Accommodate normalized coordinates if an exporter emits them.
     if(std::max({std::abs(cx), std::abs(cy), std::abs(width), std::abs(height)}) <= 1.5f) {
-      cx *= cfg_.input_width;
-      width *= cfg_.input_width;
-      cy *= cfg_.input_height;
-      height *= cfg_.input_height;
+      cx *= cfg_.onnx_input_width;
+      width *= cfg_.onnx_input_width;
+      cy *= cfg_.onnx_input_height;
+      height *= cfg_.onnx_input_height;
     }
 
     const float x1 = cx - width * 0.5f;
@@ -249,8 +249,8 @@ std::vector<ObjectDetection> Detector::detectInRegion(const cv::Mat& region,
 
     std::vector<int> keptIndices;
     cv::dnn::NMSBoxes(boxes, scores,
-		      cfg_.confidence_threshold,
-		      cfg_.nms_threshold,
+		      cfg_.onnx_confidence_threshold,
+		      cfg_.onnx_nms_threshold,
 		      keptIndices);
 
     for(const int keptIndex : keptIndices) {
@@ -320,15 +320,13 @@ std::vector<ObjectDetection> Detector::detectObjects(const cv::Mat& frame) {
 }
 
 void Detector::identifyBirdSpecies(const cv::Mat& frame, ObjectDetection& detection) {
-  if(!cfg_.bird_species_enabled || !detection.found || detection.box.width <= 0 || detection.box.height <= 0) {
+  if(!cfg_.onnx_bird_species_enabled || !detection.found || detection.box.width <= 0 || detection.box.height <= 0) {
     return;
   }
 
-  const float wanted = std::max(
-				48.0f, std::max(detection.box.width, detection.box.height) * 1.25f);
+  const float wanted = std::max(48.0f, std::max(detection.box.width, detection.box.height) * 1.25f);
 
-  const int side = std::max(
-			    1, std::min(static_cast<int>(std::round(wanted)),
+  const int side = std::max(1, std::min(static_cast<int>(std::round(wanted)),
 					std::min(frame.cols, frame.rows)));
 
   const int cx = detection.box.x + detection.box.width / 2;
@@ -386,5 +384,5 @@ void Detector::identifyBirdSpecies(const cv::Mat& frame, ObjectDetection& detect
   const float confidence = static_cast<float>(probabilities[bestIndex] / sum);
   detection.speciesConfidence = confidence;
   detection.species =
-    confidence >= cfg_.bird_species_confidence_threshold?birdLabels_[bestIndex]:"bird";
+    confidence >= cfg_.onnx_bird_species_confidence_threshold?birdLabels_[bestIndex]:"bird";
 }

@@ -21,7 +21,7 @@ bool Video::open()
   // Configure FFmpeg options before opening the stream.
   std::string options;
 
-  if (config_.use_tcp) {
+  if (config_.rtsp_use_tcp) {
     options = "rtsp_transport;tcp";
   } else {
     options = "rtsp_transport;udp";
