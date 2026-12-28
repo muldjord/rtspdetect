@@ -23,6 +23,7 @@ onnx_bird_species_confidence_threshold = 0.70
 detection_cooldown_seconds = 10
 
 [mqtt]
+mqtt_enabled = true
 mqtt_host = MQTTHOSTIP
 mqtt_port = 1883
 mqtt_username = YOURUSER
