@@ -6,7 +6,7 @@ rtsp_reconnect_seconds = 5
 rtsp_frame_skip = 2
 
 [model]
-onnx_model_path = /home/user/models/yolov8n.onnx
+onnx_model_path = /home/user/models/yolo26s.onnx
 onnx_input_width = 640
 onnx_input_height = 640
 onnx_confidence_threshold = 0.35
