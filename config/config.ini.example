@@ -33,7 +33,7 @@ mqtt_base_topic = rtspdetect
 
 mqtt_discovery_prefix = homeassistant
 mqtt_device_id = rtspdetect
-mqtt_device_name = RTSP Detector
+mqtt_device_name = RTSP Stream ONNX Detector
 
 mqtt_publish_initial_off = true
 
