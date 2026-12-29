@@ -35,22 +35,22 @@ Use these credentials in `config.ini` as mentioned below.
 When the software is running you should now see a `RTSP Stream ONNX Detector` device under Settings->Devices & services->MQTT with a trigger(s) you can use in automations. The triggers might expand in the future.
 
 ### Getting the detection models
-RTSP Detect currently requires two models to run. The `yolo26s.onnx` (for general object detection) model and the `bird-species-eu-nw.onnx` with the accompanying `bird-species-eu-nw-metadata.json` bird names metadata file (for optional bird species detection when a bird is detected). Place the models wherever you want just remember to set the paths in the `config.ini` file.
+RTSP Detect currently requires two models to run. The Yolo26 model (for general object detection) and the Pajaritos Bird Species model with the accompanying metadata json file (for optional bird species detection when a bird is detected). Place the models wherever you want just remember to set the paths in the `config.ini` file.
 
 #### Exporting the yolo26s model
 We need the `yolo26s.pt` model exported as an ONNX without the TopK layer (as it requires a version of OpenCV that is newer than even the official Ubuntu 26.04 includes).
 
-The following assumes you have Python3 installed with virtual environment support.
+Here's how to export it using the Ultralytics Python package. The following assumes you have Python3 installed with virtual environment support:
 ```
 $ python3 -m venv .venv
 $ source .venv/bin/activate
 $ pip install ultralytics
 $ yolo export model=yolo26s.pt format=onnx imgsz=640 opset=12
 ```
-This should give you the necessary yolo26s.onnx file. You can delete the Python3 `.venv` again - we don't need it anymore.
+This should give you the necessary yolo26s.onnx file. You can delete the Python3 `.venv` folder and the `yolo26s.pt` file again after the export has completed. You only need the `yolo26s.onnx` file.
 
 #### Downloading the Pajaritos Bird Species model
-You can grab the required metadata json and the ONNX model at [huggingface](https://huggingface.co/pajaritos/bird-species-eu-nw).
+You can grab the required metadata json and the ONNX model at [huggingface](https://huggingface.co/pajaritos/bird-species-eu-nw). You need the `metadata.json` file and the `model.onnx` file from the onnx folder.
 
 ## Compile
 
