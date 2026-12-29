@@ -66,8 +66,7 @@ int main(int argc, char** argv) {
 	  }
 	}
 
-	// Publish every detected class. Application-specific filtering
-	// can be performed downstream using the MQTT class_id field.
+	// Publish every detected object over a single MQTT message
 	if(cfg.mqtt_enabled) {
 	  mqtt.publishDetectedObjects(detectedObjects);
 	}
