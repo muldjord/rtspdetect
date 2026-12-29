@@ -29,8 +29,7 @@ int main(int argc, char** argv) {
     Mqtt mqtt(cfg);
 
     while(running && cfg.mqtt_enabled && !mqtt.connect()) {
-      std::this_thread::sleep_for(
-				  std::chrono::seconds(cfg.rtsp_reconnect_seconds));
+      std::this_thread::sleep_for(std::chrono::seconds(cfg.rtsp_reconnect_seconds));
     }
 
     if(!running) return 0;
@@ -80,8 +79,7 @@ int main(int argc, char** argv) {
         }
 
         // Run YOLO on this sampled frame.
-        std::vector<ObjectDetection> detectedObjects =
-	  detector.detectObjects(frame);
+        std::vector<ObjectDetection> detectedObjects = detector.detectObjects(frame);
 
         if(detectedObjects.empty()) {
 	  continue;
@@ -94,15 +92,15 @@ int main(int argc, char** argv) {
 	  lastTrigger == std::chrono::steady_clock::time_point::min() ||
 	  std::chrono::duration_cast<std::chrono::seconds>(now - lastTrigger).count() >= cfg.detection_cooldown_seconds;
 
-        if(!cooldownElapsed) {
-	  continue;
-        }
-
         // Identify bird species where applicable.
         for(auto &detectedObject : detectedObjects) {
 	  if(YOLO_NAMES.at(detectedObject.class_id) == "bird") {
 	    detector.identifyBirdSpecies(frame, detectedObject);
 	  }
+        }
+
+        if(!cooldownElapsed) {
+	  continue;
         }
 
         // Publish detections through MQTT.

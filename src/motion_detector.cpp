@@ -58,8 +58,7 @@ bool MotionDetector::detectRegion(const cv::Mat& region,
                 255, cv::THRESH_BINARY);
 
   // Remove isolated sensor/compression noise.
-  const cv::Mat kernel = cv::getStructuringElement(
-						   cv::MORPH_ELLIPSE, cv::Size(3, 3));
+  const cv::Mat kernel = cv::getStructuringElement(cv::MORPH_ELLIPSE, cv::Size(3, 3));
 
   cv::morphologyEx(changed, changed, cv::MORPH_OPEN, kernel);
 
@@ -68,6 +67,8 @@ bool MotionDetector::detectRegion(const cv::Mat& region,
     100.0 * static_cast<double>(changedPixels) /
     static_cast<double>(gray.total());
 
+  printf("Motion percentage: %f\n", changedPercent);
+  
   // Always advance the reference frame, even when motion is detected.
   previousGray_[areaName] = gray.clone();
 

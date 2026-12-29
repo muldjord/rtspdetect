@@ -109,7 +109,7 @@ bool Video::read(cv::Mat& frame)
     return frame_number_ != last_read_number_ || !running_;
   });
 
-  if (frame_number_ != last_read_number_ &&
+  if(frame_number_ != last_read_number_ &&
       !latest_frame_.empty()) {
 
     frame = latest_frame_.clone();

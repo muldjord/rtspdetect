@@ -72,3 +72,6 @@ $ make
 ```
 $ ./rtspdetect ../config/config.ini
 ```
+
+## TODO
+* Need to add `yolo_active_seconds` back in so YOLO runs continuously after motion detection for the set amount of time
