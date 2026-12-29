@@ -1,47 +1,44 @@
-[video]
-rtsp_url = rtsp://YOURCAMIP:8554/cam
-rtsp_transport_tcp = true
-rtsp_timeout_seconds = 30
-rtsp_reconnect_seconds = 5
-rtsp_frame_skip = 2
-
-[model]
-onnx_model_path = /home/user/models/yolo26s.onnx
-onnx_input_width = 640
-onnx_input_height = 640
-onnx_confidence_threshold = 0.35
-onnx_nms_threshold = 0.45
-
-# Optional European bird classifier. Runs only after YOLO selects "bird".
-[bird_species]
-onnx_bird_species_enabled = true
-onnx_bird_species_model_path = /home/user/models/bird-species-eu-nw.onnx
-onnx_bird_species_metadata_path = /home/user/models/bird-species-eu-nw-metadata.json
-onnx_bird_species_confidence_threshold = 0.70
+[rtsp]
+url = rtsp://YOURCAMIP:8554/cam
+use_tcp = true
+frame_skip = 2
+timeout_seconds = 30
+reconnect_seconds = 5
 
 [detection]
-detection_cooldown_seconds = 10
+cooldown_seconds = 10
+
+yolo_onnx_path = /opt/rtspdetect/models/yolo26s.onnx
+yolo_input_width = 640
+yolo_input_height = 480
+yolo_confidence_threshold = 0.35
+yolo_nms_threshold = 0.45
+
+bird_species_enabled = true
+bird_species_onnx_path = /opt/rtspdetect/models/bird-species-eu-nw.onnx
+bird_species_metadata_path = /opt/rtspdetect/models/bird-species-eu-nw-metadata.json
+bird_species_confidence_threshold = 0.70
 
 [mqtt]
-mqtt_enabled = true
-mqtt_host = MQTTHOSTIP
-mqtt_port = 1883
-mqtt_username = YOURUSER
-mqtt_password = YOURPASS
+enabled = true
+host = MQTTHOSTIP
+port = 1883
+username = YOURUSER
+password = YOURPASS
 
-mqtt_client_id = rtspdetect
-mqtt_base_topic = rtspdetect
+client_id = rtspdetect
+base_topic = rtspdetect
 
-mqtt_discovery_prefix = homeassistant
-mqtt_device_id = rtspdetect
-mqtt_device_name = RTSP Stream ONNX Detector
+discovery_prefix = homeassistant
+device_id = rtspdetect
+device_name = RTSP Stream ONNX Detector
 
-mqtt_publish_initial_off = true
+publish_initial_off = true
 
 # All areas use the same fixed size.
 [areas]
-area_width = 640
-area_height = 480
+width = 640
+height = 480
 
 # Add as many detection [areaN] sections as needed. x/y are the top-left pixel coordinates.
 [area1]
