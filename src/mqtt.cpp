@@ -122,44 +122,69 @@ void Mqtt::publishDiscovery() {
   }
 }
 
-void Mqtt::publishDetectedObjects(const std::vector<ObjectDetection> &detectedObjects) {
-  const std::string eventPayload = "object detected";
+void Mqtt::publishDetectedObjects(
+				  const std::vector<ObjectDetection>& detectedObjects) {
 
-  int rc = mosquitto_publish(client_, nullptr, eventTopic().c_str(),
-			     static_cast<int>(eventPayload.size()), eventPayload.c_str(), 0, false);
-
-  if(rc != MOSQ_ERR_SUCCESS) {
-    std::cerr << "MQTT event publish failed: "
-	      << mosquitto_strerror(rc) << "\n";
+  if (detectedObjects.empty()) {
+    return;
   }
 
   std::ostringstream json;
-  for(const auto &detectedObject: detectedObjects) {
-    json << "{"
-	 << "\"event\":\"object detected\","
-	 << "\"event_type\":\"object_detected\","
-	 << "\"class_name\":" << YOLO_NAMES.at(detectedObject.class_id)
-	 << ",\"confidence\":" << std::fixed << std::setprecision(3)
-	 << detectedObject.confidence
-	 << ",\"area\":\"" << jsonEscape(detectedObject.area) << "\"";
-    
-    if(!detectedObject.species.empty()) {
-      json << ",\"species\":\"" << jsonEscape(detectedObject.species)
-	   << "\",\"species_confidence\":"
-	   << std::fixed << std::setprecision(3)
-	   << detectedObject.speciesConfidence;
+
+  json << "{"
+       << "\"event\":\"object detected\","
+       << "\"event_type\":\"object_detected\","
+       << "\"objects\":[";
+
+  bool first = true;
+
+  for (const auto& obj : detectedObjects) {
+
+    if (obj.class_id < 0 ||
+	obj.class_id >= static_cast<int>(YOLO_NAMES.size())) {
+      continue;
     }
 
-    json << "},";
+    if (!first) {
+      json << ",";
+    }
+    first = false;
+
+    json << "{"
+	 << "\"class_name\":\""
+	 << jsonEscape(YOLO_NAMES.at(obj.class_id))
+	 << "\","
+	 << "\"confidence\":"
+	 << std::fixed << std::setprecision(3)
+	 << obj.confidence
+	 << ",\"area\":\""
+	 << jsonEscape(obj.area)
+	 << "\"";
+
+    if (!obj.species.empty()) {
+      json << ",\"species\":\""
+	   << jsonEscape(obj.species)
+	   << "\",\"species_confidence\":"
+	   << std::fixed << std::setprecision(3)
+	   << obj.speciesConfidence;
+    }
+
+    json << "}";
   }
-  std::string details = json.str();
-  // Remove last stray comma
-  details.pop_back();
 
-  rc = mosquitto_publish(client_, nullptr, detailsTopic().c_str(),
-			 static_cast<int>(details.size()), details.c_str(), 0, false);
+  json << "]}";
 
-  if(rc != MOSQ_ERR_SUCCESS) {
+  const std::string details = json.str();
+
+  std::cout << "MQTT JSON:\n" << details << "\n";
+
+  const int rc = mosquitto_publish(client_, nullptr,
+				   detailsTopic().c_str(),
+				   static_cast<int>(details.size()),
+				   details.c_str(),
+				   0, false);
+
+  if (rc != MOSQ_ERR_SUCCESS) {
     std::cerr << "MQTT details publish failed: "
 	      << mosquitto_strerror(rc) << "\n";
   }
