@@ -34,8 +34,8 @@ Use these credentials in `config.ini` as mentioned below.
 
 When the software is running you should now see a `RTSP Stream ONNX Detector` device under Settings->Devices & services->MQTT with a trigger(s) you can use in automations. The triggers might expand in the future.
 
-### Download the ONNX models
-RTSP Detect currently requires two models to run. The `yolo26s.onnx` model and the `bird-species-eu-nw.onnx` with the accompanying `bird-species-eu-nw-metadata.json` bird names metadata file. Place them wherever you want just remember to set the paths in the `config.ini` file.
+### Getting the detection models
+RTSP Detect currently requires two models to run. The `yolo26s.onnx` (for general object detection) model and the `bird-species-eu-nw.onnx` with the accompanying `bird-species-eu-nw-metadata.json` bird names metadata file (for optional bird species detection when a bird is detected). Place the models wherever you want just remember to set the paths in the `config.ini` file.
 
 #### Exporting the yolo26s model
 We need the `yolo26s.pt` model exported as an ONNX without the TopK layer (as it requires a version of OpenCV that is newer than even the official Ubuntu 26.04 includes).
@@ -48,6 +48,9 @@ $ pip install ultralytics
 $ yolo export model=yolo26s.pt format=onnx imgsz=640 opset=12
 ```
 This should give you the necessary yolo26s.onnx file. You can delete the Python3 `.venv` again - we don't need it anymore.
+
+#### Downloading the Pajaritos Bird Species model
+You can grab the required metadata json and the ONNX model at [huggingface](https://huggingface.co/pajaritos/bird-species-eu-nw).
 
 ## Compile
 
