@@ -1,9 +1,11 @@
 #include "config.h"
 #include "detector.h"
+#include "motion_detector.h"
 #include "mqtt.h"
 #include "video.h"
 #include "yolomapping.h"
 
+#include <algorithm>
 #include <chrono>
 #include <csignal>
 #include <cstdio>
@@ -23,72 +25,114 @@ int main(int argc, char** argv) {
   try {
     Config cfg = Config::load(configPath);
     Detector detector(cfg);
+    MotionDetector motionDetector(cfg);
     Mqtt mqtt(cfg);
 
-    while (running && cfg.mqtt_enabled && !mqtt.connect()) {
-      std::this_thread::sleep_for(std::chrono::seconds(cfg.rtsp_reconnect_seconds));
+    while(running && cfg.mqtt_enabled && !mqtt.connect()) {
+      std::this_thread::sleep_for(
+				  std::chrono::seconds(cfg.rtsp_reconnect_seconds));
     }
 
     if(!running) return 0;
 
     Video video(cfg);
     auto lastTrigger = std::chrono::steady_clock::time_point::min();
+
+    const unsigned long frameSkip =
+      static_cast<unsigned long>(std::max(1, cfg.rtsp_frame_skip));
+
     unsigned long frameNo = 0;
 
     while(running) {
       if(!video.open()) {
-	std::this_thread::sleep_for(std::chrono::seconds(cfg.rtsp_reconnect_seconds));
-	continue;
+        std::this_thread::sleep_for(std::chrono::seconds(cfg.rtsp_reconnect_seconds));
+        continue;
       }
 
       std::printf("RTSP stream connected!\n");
+
+      // Reset motion history after every reconnect.
+      motionDetector.reset();
+
+      // Start the frame-skip counter fresh for this connection.
+      frameNo = 0;
+
       cv::Mat frame;
 
-      while (running && video.read(frame)) {
-	if((frameNo++ % static_cast<unsigned long>(cfg.rtsp_frame_skip)) != 0) {
+      while(running && video.read(frame)) {
+
+        // Only process every Nth frame.
+        if((frameNo++ % frameSkip) != 0) {
 	  continue;
-	}
+        }
 
-	std::vector<ObjectDetection> detectedObjects = detector.detectObjects(frame);
+        // Motion detection is the first processing step.
+        // If no motion is found, skip YOLO and everything after it.
+        if(cfg.motion_enabled) {
+	  std::string motionArea;
 
-	if(detectedObjects.empty()) continue;
+	  if(!motionDetector.detect(frame, &motionArea)) {
+	    continue;
+	  }
 
-	const auto now = std::chrono::steady_clock::now();
-	const bool cooldownElapsed =
+	  std::printf("Motion detected in area '%s'. Running object detection.\n",
+		      motionArea.c_str());
+        }
+
+        // Run YOLO on this sampled frame.
+        std::vector<ObjectDetection> detectedObjects =
+	  detector.detectObjects(frame);
+
+        if(detectedObjects.empty()) {
+	  continue;
+        }
+
+        // Keep the existing notification cooldown.
+        const auto now = std::chrono::steady_clock::now();
+
+        const bool cooldownElapsed =
 	  lastTrigger == std::chrono::steady_clock::time_point::min() ||
 	  std::chrono::duration_cast<std::chrono::seconds>(now - lastTrigger).count() >= cfg.detection_cooldown_seconds;
 
-	if(!cooldownElapsed) continue;
+        if(!cooldownElapsed) {
+	  continue;
+        }
 
-	for(auto &detectedObject: detectedObjects) {
+        // Identify bird species where applicable.
+        for(auto &detectedObject : detectedObjects) {
 	  if(YOLO_NAMES.at(detectedObject.class_id) == "bird") {
 	    detector.identifyBirdSpecies(frame, detectedObject);
 	  }
-	}
+        }
 
-	// Publish every detected object over a single MQTT message
-	if(cfg.mqtt_enabled) {
+        // Publish detections through MQTT.
+        if(cfg.mqtt_enabled) {
 	  mqtt.publishDetectedObjects(detectedObjects);
-	}
-	lastTrigger = now;
+        }
 
-	for(auto &detectedObject: detectedObjects) {
+        lastTrigger = now;
+
+        // Log detections.
+        for(auto &detectedObject : detectedObjects) {
 	  std::printf("Object detected: type=%s, confidence=%f area=%s\n",
-		      YOLO_NAMES.at(detectedObject.class_id).c_str(), detectedObject.confidence,
+		      YOLO_NAMES.at(detectedObject.class_id).c_str(),
+		      detectedObject.confidence,
 		      detectedObject.area.c_str());
-	  
+
 	  if(!detectedObject.species.empty()) {
 	    std::printf("  Bird species: %s (confidence: %f)\n",
 			detectedObject.species.c_str(),
 			detectedObject.speciesConfidence);
 	  }
-	}
+        }
       }
 
       video.close();
+
       if(running) {
-	std::printf("RTSP stream ended, reconnecting...\n");
-	std::this_thread::sleep_for(std::chrono::seconds(cfg.rtsp_reconnect_seconds));
+        std::printf("RTSP stream ended, reconnecting...\n");
+        std::this_thread::sleep_for(
+				    std::chrono::seconds(cfg.rtsp_reconnect_seconds));
       }
     }
   } catch (const std::exception& e) {

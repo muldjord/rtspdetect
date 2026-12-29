@@ -8,8 +8,14 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(MOSQUITTO REQUIRED IMPORTED_TARGET libmosquitto)
 find_package(OpenCV REQUIRED COMPONENTS core imgproc videoio dnn)
 find_package(Threads REQUIRED)
-
-add_executable(rtspdetect src/main.cpp src/config.cpp src/detector.cpp src/mqtt.cpp src/video.cpp)
+add_executable(rtspdetect
+  src/main.cpp
+  src/config.cpp
+  src/detector.cpp
+  src/motion_detector.cpp
+  src/mqtt.cpp
+  src/video.cpp
+)
 target_include_directories(rtspdetect PRIVATE include ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(rtspdetect PRIVATE PkgConfig::MOSQUITTO ${OpenCV_LIBS} Threads::Threads)
 target_compile_options(rtspdetect PRIVATE -Wall -Wextra -Wpedantic)
