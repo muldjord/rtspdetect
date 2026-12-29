@@ -293,7 +293,7 @@ std::vector<ObjectDetection> Detector::detectObjects(const cv::Mat& frame) {
   }
 
   for(const auto& area : cfg_.areas) {
-    const cv::Rect roi(area.x, area.y, cfg_.areas_width, cfg_.areas_height);
+    const cv::Rect roi(area.x, area.y, area.w, area.h);
     if(roi.x < 0 || roi.y < 0 || roi.x + roi.width > frame.cols ||
 	roi.y + roi.height > frame.rows) {
       std::cerr << "Skipping [" << area.name << "]: rectangle "

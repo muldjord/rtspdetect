@@ -10,8 +10,8 @@ cooldown_seconds = 10
 
 yolo_onnx_path = /opt/rtspdetect/models/yolo26s.onnx
 yolo_input_width = 640
-yolo_input_height = 480
-yolo_confidence_threshold = 0.35
+yolo_input_height = 640
+yolo_confidence_threshold = 0.70
 yolo_nms_threshold = 0.45
 
 bird_species_enabled = true
@@ -35,16 +35,15 @@ device_name = RTSP Stream ONNX Detector
 
 publish_initial_off = true
 
-# All areas use the same fixed size.
-[areas]
-width = 640
-height = 480
-
 # Add as many detection [areaN] sections as needed. x/y are the top-left pixel coordinates.
 [area1]
 x = 800
 y = 150
+w = 640
+h = 480
 
 [area2]
 x = 736
 y = 596
+w = 640
+h = 480

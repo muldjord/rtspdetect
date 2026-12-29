@@ -6,6 +6,8 @@ struct DetectionArea {
   std::string name;
   int x = 0;
   int y = 0;
+  int w = 640;
+  int h = 480;
 };
 
 struct Config {
@@ -40,10 +42,6 @@ struct Config {
   std::string mqtt_device_id = "rtspdetect";
   std::string mqtt_device_name = "RTSP Stream ONNX Detector";
   bool mqtt_publish_initial_off = true;
-
-  // areas related
-  int areas_width = 640;
-  int areas_height = 480;
 
   // areaN related
   std::vector<DetectionArea> areas;

@@ -51,7 +51,7 @@ Config Config::load(const std::string& path) {
   cfg.detection_cooldown_seconds = config.get<int>("detection", "cooldown_seconds", 10);
   cfg.yolo_onnx_path = config.get<std::string>("detection", "yolo_onnx_path", "/opt/rtspdetect/models/yolo26s.onnx");
   cfg.yolo_input_width = config.get<int>("detection", "yolo_input_width", 640);
-  cfg.yolo_input_height = config.get<int>("detection", "yolo_input_height", 480);
+  cfg.yolo_input_height = config.get<int>("detection", "yolo_input_height", 640);
   cfg.yolo_confidence_threshold = config.get<double>("detection", "yolo_confidence_threshold", 0.35f);
   cfg.yolo_nms_threshold = config.get<double>("detection", "yolo_nms_threshold", 0.45f);
   cfg.bird_species_enabled = config.get<bool>("detection", "bird_species_enabled", true);
@@ -72,10 +72,6 @@ Config Config::load(const std::string& path) {
   cfg.mqtt_device_name = config.get<std::string>("mqtt", "device_name", "RTSP Stream ONNX Detector");
   cfg.mqtt_publish_initial_off = config.get<bool>("mqtt", "publish_initial_off", true);
 
-  // areas
-  cfg.areas_width = config.get<int>("areas", "width", 640);
-  cfg.areas_height = config.get<int>("areas", "height", 480);
-
   // areaN
   std::string areaBaseName = "area";
   int areaIdx = 1;
@@ -84,6 +80,8 @@ Config Config::load(const std::string& path) {
     newArea.name = areaBaseName + std::to_string(areaIdx);
     newArea.x = config.get<int>(areaBaseName + std::to_string(areaIdx), "x", 0);
     newArea.y = config.get<int>(areaBaseName + std::to_string(areaIdx), "y", 0);
+    newArea.w = config.get<int>(areaBaseName + std::to_string(areaIdx), "w", 640);
+    newArea.h = config.get<int>(areaBaseName + std::to_string(areaIdx), "h", 480);
     cfg.areas.push_back(newArea);
     areaIdx++;
   }
