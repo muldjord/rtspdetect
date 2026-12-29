@@ -9,6 +9,7 @@ reconnect_seconds = 5
 cooldown_seconds = 10
 
 yolo_onnx_path = /opt/rtspdetect/models/yolo26s.onnx
+# The input width and height for the yolo model is dependant on how it was exported to onnx
 yolo_input_width = 640
 yolo_input_height = 640
 yolo_confidence_threshold = 0.70
