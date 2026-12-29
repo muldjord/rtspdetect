@@ -1,7 +1,7 @@
 [rtsp]
 url = rtsp://YOURCAMIP:8554/cam
 use_tcp = true
-frame_skip = 2
+frame_skip = 15
 timeout_seconds = 30
 reconnect_seconds = 5
 
