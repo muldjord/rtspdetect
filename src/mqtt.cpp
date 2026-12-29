@@ -1,4 +1,5 @@
 #include "mqtt.h"
+#include "yolomapping.h"
 
 #include <iomanip>
 #include <iostream>
@@ -124,8 +125,7 @@ void Mqtt::publishDiscovery() {
 void Mqtt::publishDetectedObjects(const std::vector<ObjectDetection> &detectedObjects) {
   const std::string eventPayload = "object detected";
 
-  int rc = mosquitto_publish(
-			     client_, nullptr, eventTopic().c_str(),
+  int rc = mosquitto_publish(client_, nullptr, eventTopic().c_str(),
 			     static_cast<int>(eventPayload.size()), eventPayload.c_str(), 0, false);
 
   if(rc != MOSQ_ERR_SUCCESS) {
@@ -138,7 +138,7 @@ void Mqtt::publishDetectedObjects(const std::vector<ObjectDetection> &detectedOb
     json << "{"
 	 << "\"event\":\"object detected\","
 	 << "\"event_type\":\"object_detected\","
-	 << "\"class_id\":" << detectedObject.class_id
+	 << "\"class_name\":" << YOLO_NAMES.at(detectedObject.class_id)
 	 << ",\"confidence\":" << std::fixed << std::setprecision(3)
 	 << detectedObject.confidence
 	 << ",\"area\":\"" << jsonEscape(detectedObject.area) << "\"";
