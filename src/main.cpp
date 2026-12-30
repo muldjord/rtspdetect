@@ -35,7 +35,9 @@ int main(int argc, char** argv) {
     if(!running) return 0;
 
     Video video(cfg);
-    auto lastTrigger = std::chrono::steady_clock::time_point::min();
+    // Set timers to min(). It's like setting an int to '-1' so you know it hasn't been set yet
+    auto yoloGateCloseTrigger = std::chrono::steady_clock::time_point::min();
+    auto lastMqttTrigger = std::chrono::steady_clock::time_point::min();
 
     const unsigned long frameSkip =
       static_cast<unsigned long>(std::max(1, cfg.rtsp_frame_skip));
@@ -59,38 +61,36 @@ int main(int argc, char** argv) {
       cv::Mat frame;
 
       while(running && video.read(frame)) {
-
         // Only process every Nth frame.
         if((frameNo++ % frameSkip) != 0) {
 	  continue;
         }
+	printf("\n");
+        const auto now = std::chrono::steady_clock::now();
 
-        // Motion detection is the first processing step.
+	// Motion detection is the first processing step.
         // If no motion is found, skip YOLO and everything after it.
         if(cfg.motion_enabled) {
 	  std::string motionArea;
 
-	  if(!motionDetector.detect(frame, &motionArea)) {
-	    continue;
+	  if(motionDetector.detect(frame, &motionArea)) {
+	    std::printf("Motion detected in area '%s'. Running object detection.\n",
+			motionArea.c_str());
+	    // Expand YOLO detection gate opening
+	    yoloGateCloseTrigger = std::chrono::steady_clock::now() + std::chrono::seconds(cfg.motion_yolo_active_seconds);
 	  }
-
-	  std::printf("Motion detected in area '%s'. Running object detection.\n",
-		      motionArea.c_str());
         }
 
+	if(now >= yoloGateCloseTrigger) {
+	  continue;
+	}
+	
         // Run YOLO on this sampled frame.
         std::vector<ObjectDetection> detectedObjects = detector.detectObjects(frame);
 
         if(detectedObjects.empty()) {
 	  continue;
         }
-
-        // Keep the existing notification cooldown.
-        const auto now = std::chrono::steady_clock::now();
-
-        const bool cooldownElapsed =
-	  lastTrigger == std::chrono::steady_clock::time_point::min() ||
-	  std::chrono::duration_cast<std::chrono::seconds>(now - lastTrigger).count() >= cfg.detection_cooldown_seconds;
 
         // Identify bird species where applicable.
         for(auto &detectedObject : detectedObjects) {
@@ -99,18 +99,6 @@ int main(int argc, char** argv) {
 	  }
         }
 
-        if(!cooldownElapsed) {
-	  continue;
-        }
-
-        // Publish detections through MQTT.
-        if(cfg.mqtt_enabled) {
-	  mqtt.publishDetectedObjects(detectedObjects);
-        }
-
-        lastTrigger = now;
-
-        // Log detections.
         for(auto &detectedObject : detectedObjects) {
 	  std::printf("Object detected: type=%s, confidence=%f area=%s\n",
 		      YOLO_NAMES.at(detectedObject.class_id).c_str(),
@@ -123,6 +111,22 @@ int main(int argc, char** argv) {
 			detectedObject.speciesConfidence);
 	  }
         }
+
+	// Check if lastMqttTrigger is either uninitialized or exceeds cooldown
+        const bool cooldownElapsed =
+	  lastMqttTrigger == std::chrono::steady_clock::time_point::min() ||
+	  std::chrono::duration_cast<std::chrono::seconds>(now - lastMqttTrigger).count() >= cfg.detection_cooldown_seconds;
+
+        if(!cooldownElapsed) {
+	  continue;
+        }
+
+        // Publish detections through MQTT.
+        if(cfg.mqtt_enabled) {
+	  mqtt.publishDetectedObjects(detectedObjects);
+        }
+
+        lastMqttTrigger = now;
       }
 
       video.close();
