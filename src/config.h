@@ -49,6 +49,7 @@ struct Config {
   bool mqtt_publish_initial_off = true;
   // areaN related
   std::vector<DetectionArea> areas;
+  std::vector<std::string> includeObjects;
 
   static Config load(const std::string& path);
 };
