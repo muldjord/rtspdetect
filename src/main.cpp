@@ -88,11 +88,22 @@ int main(int argc, char** argv) {
         // Run YOLO on this sampled frame.
         std::vector<ObjectDetection> detectedObjects = detector.detectObjects(frame);
 
-        if(detectedObjects.empty()) {
+	cfg.includeObjects.push_back("bird");
+	cfg.includeObjects.push_back("cat");
+
+	// Remove items not found in includeObjects
+	detectedObjects.erase(std::remove_if(detectedObjects.begin(), detectedObjects.end(),
+				   [&cfg](const ObjectDetection& item) {
+				     return std::find(cfg.includeObjects.begin(), cfg.includeObjects.end(), YOLO_NAMES.at(item.class_id)) == cfg.includeObjects.end();
+				   }),
+		    detectedObjects.end()
+		    );
+
+	if(detectedObjects.empty()) {
 	  continue;
         }
 
-        // Identify bird species where applicable.
+	// Identify bird species where applicable.
         for(auto &detectedObject : detectedObjects) {
 	  if(YOLO_NAMES.at(detectedObject.class_id) == "bird") {
 	    detector.identifyBirdSpecies(frame, detectedObject);
