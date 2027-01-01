@@ -133,8 +133,8 @@ w = 143
 h = 141
 ```
 
-### `motionareaN`sections
-Each of these define an area that will be processed for YOLO object inference when motion is detected. x/y are the top-left pixel coordinates. w/h are the width and height expanding rightwards and down from the x/y coordinate.
+### `yoloareaN`sections
+Each of these define an area that will be processed for YOLO object inference when motion is detected. x/y are the top-left pixel coordinates. w/h are the width and height expanding rightwards and down from the x/y coordinate. It's best to keep the sizes of these areas at either the same height or width of the YOLO input width and / or height. It will be scaled to fit (but keep aspect ratio) before being send to the YOLO inference model.
 ```
 [yoloarea1]
 x = 800
