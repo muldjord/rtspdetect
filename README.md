@@ -1,13 +1,13 @@
 # RTSP Stream ONNX Detector
 This software connects to an RTSP video stream and runs continuous animal detection on the specified areas of the video stream using ONNX model inference. When an animal is detected it will send an MQTT message to the configured broker for further processing.
 
-It will detect all of the yolo8 model animals. If it detects a bird it will process the specific area further using the `bird-species-eu-nw` model which can detect most bird species in the North-European areas.
+It will detect all of the yolo26 model objects. If it detects a bird it will process the specific area further using the `bird-species-eu-nw` model which can detect most bird species in the North-European areas.
 
 All inference is done on the CPU of the machine running it. It is not recommended to run it on a Raspberry Pi where the RTSP stream is also running. It might work but it will be excrutiatingly slow at the inference stage and the RTSP stream will probably spit out errors due to not having enough CPU headroom for the streaming (even if it runs on a separate thread). But you can try, of course.
 
 Instead I recommend running it on a separate machine with a good multi-core x86 CPU to make sure inference is fast.
 
-NOTE! This project was, to a large degree, AI coded. I want to be transparent about this. I have been cleaning up the code and made it more to my liking since then though, but the initial core parts of the software was prompted. I couldn't quite clear up the brain space to learn both OpenCV, ONNX model loading and MQTT management just to scratch this tiny itch. It is just a simple idea I wanted to test out after all.
+NOTE! This project was, to a large degree, AI coded. I want to be transparent about this. I have been cleaning up and expanding the code by hand, but the initial core parts of the software was prompted.
 
 All documentation was handwritten though. Which... I guess, might be a bad thing, haha!
 
@@ -16,8 +16,10 @@ All documentation was handwritten though. Which... I guess, might be a bad thing
 ### config.ini
 Start by creating a `config.ini` by copying the example `config.ini.example`. Edit all relevant information. Some information is the stuff we configure further down so come back to this file when you are ready.
 
+Description of all available config variables can be found [here](docs/CONFIG.md)
+
 ### Set up MQTT
-RTSP Detect is meant to be used with Home Assistant. More specifically it can send MQTT messages to the Mosquitto broker in Home Assistant. Of course this doesn't mean you *have* to use Home Assistant, but that is what it was designed for.
+This software is meant to be used with Home Assistant. More specifically it can send MQTT messages to the Mosquitto broker in Home Assistant. Of course this doesn't mean you *have* to use Home Assistant, but that is what it was designed for.
 
 If you already have the Mosquitto broker installed in your Home Assistant instance you just need to set up a user we can use to communicate as a device to Home Assistant.
 
@@ -32,13 +34,13 @@ If you already have the Mosquitto broker installed in your Home Assistant instan
 
 Use these credentials in `config.ini` as mentioned below.
 
-When the software is running you should now see a `RTSP Stream ONNX Detector` device under Settings->Devices & services->MQTT with a trigger(s) you can use in automations. The triggers might expand in the future.
+When the software is running you should now see a `RTSP Stream ONNX Detector` device under Settings->Devices & services->MQTT with a trigger you can use in automations.
 
 ### Getting the detection models
 RTSP Detect currently requires two models to run. The Yolo26 model (for general object detection) and the Pajaritos Bird Species model with the accompanying metadata json file (for optional bird species detection when a bird is detected). Place the models wherever you want just remember to set the paths in the `config.ini` file.
 
 #### Exporting the yolo26s model
-We need the `yolo26s.pt` model exported as an ONNX without the TopK layer (as it requires a version of OpenCV that is newer than even the official Ubuntu 26.04 includes).
+We need the `yolo26s.pt` (or any other size variant if you prefer) object detection model exported as an ONNX without the TopK layer (as it requires a version of OpenCV that is newer than even the official Ubuntu 26.04 includes).
 
 Here's how to export it using the Ultralytics Python package. The following assumes you have Python3 installed with virtual environment support:
 ```
@@ -72,6 +74,3 @@ $ make
 ```
 $ ./rtspdetect ../config/config.ini
 ```
-
-## TODO
-* Need to add `yolo_active_seconds` back in so YOLO runs continuously after motion detection for the set amount of time
