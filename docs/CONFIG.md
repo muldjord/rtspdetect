@@ -118,7 +118,7 @@ Sets the cooldown period after an MQTT message has been send to the configured M
 `cooldown_seconds = 20`
 
 ### `motionareaN`sections
-Each of these define an area that will be processed for motion detection. So if a bird often lands on a specific static branch you could add that area. Add as many as you like stating at `[motionarea1]`. x/y are the top-left pixel coordinates. w/h are the width and height expanding rightwards and down from the x/y coordinate.
+Each of these define an area that will be processed for motion detection. So if a bird often lands on a specific static branch you could add that area. Add as many as you like starting at `[motionarea1]` then `[motionarea2]` and so on. x/y are the top-left pixel coordinates. w/h are the width and height expanding rightwards and down from the x/y coordinate.
 ```
 [motionarea1]
 x = 1051
