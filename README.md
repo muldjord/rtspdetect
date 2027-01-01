@@ -36,6 +36,17 @@ Use these credentials in `config.ini` as mentioned below.
 
 When the software is running you should now see a `RTSP Stream ONNX Detector` device under Settings->Devices & services->MQTT with a trigger you can use in automations.
 
+#### How to use the MQTT messages in Home Assistant
+An example could be to send a message to your phone when a bird is detected.
+* Create an automation in Home Assistant
+* Add the `Event Received-->Object Detection` trigger
+* Add the `Send a notification message` action
+* Choose the device that should receive the message
+* Set the `Message` field to `A {% for obj in trigger.to_state.attributes.objects %}{{ obj.species if obj.species is defined and obj.species else obj.class_name }}{% if not loop.last %} and {% endif %}{% endfor %} is visiting the bird feeder.`.
+* Save the automation as `Bird detection` or whatever name you prefer.
+
+That should be it. You shoud now receive messages on the chosen device when the software is running. If it's configured correctly of course.
+
 ### Getting the detection models
 RTSP Detect currently requires two models to run. The Yolo26 model (for general object detection) and the Pajaritos Bird Species model with the accompanying metadata json file (for optional bird species detection when a bird is detected). Place the models wherever you want just remember to set the paths in the `config.ini` file.
 
