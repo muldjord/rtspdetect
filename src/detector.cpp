@@ -288,11 +288,11 @@ std::vector<ObjectDetection> Detector::detectObjects(const cv::Mat& frame) {
   std::vector<ObjectDetection> detectedObjects;
   if(frame.empty()) return detectedObjects;
 
-  if(cfg_.areas.empty()) {
+  if(cfg_.yoloAreas.empty()) {
     return detectInRegion(frame, "full_frame", 0, 0);
   }
 
-  for(const auto& area : cfg_.areas) {
+  for(const auto& area : cfg_.yoloAreas) {
     const cv::Rect roi(area.x, area.y, area.w, area.h);
     if(roi.x < 0 || roi.y < 0 || roi.x + roi.width > frame.cols ||
 	roi.y + roi.height > frame.rows) {

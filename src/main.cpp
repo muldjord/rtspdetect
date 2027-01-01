@@ -23,9 +23,9 @@ int main(int argc, char** argv) {
   std::signal(SIGTERM, stopHandler);
 
   try {
-    Config cfg = Config::load(configPath);
-    Detector detector(cfg);
+    Config cfg(configPath);
     MotionDetector motionDetector(cfg);
+    Detector detector(cfg);
     Mqtt mqtt(cfg);
 
     while(running && cfg.mqtt_enabled && !mqtt.connect()) {
@@ -88,16 +88,15 @@ int main(int argc, char** argv) {
         // Run YOLO on this sampled frame.
         std::vector<ObjectDetection> detectedObjects = detector.detectObjects(frame);
 
-	cfg.includeObjects.push_back("bird");
-	cfg.includeObjects.push_back("cat");
-
-	// Remove items not found in includeObjects
-	detectedObjects.erase(std::remove_if(detectedObjects.begin(), detectedObjects.end(),
-				   [&cfg](const ObjectDetection& item) {
-				     return std::find(cfg.includeObjects.begin(), cfg.includeObjects.end(), YOLO_NAMES.at(item.class_id)) == cfg.includeObjects.end();
-				   }),
-		    detectedObjects.end()
-		    );
+	if(!cfg.includeObjects.empty()) {
+	  // Remove items not found in includeObjects
+	  detectedObjects.erase(std::remove_if(detectedObjects.begin(), detectedObjects.end(),
+					       [&cfg](const ObjectDetection& item) {
+						 return std::find(cfg.includeObjects.begin(), cfg.includeObjects.end(), YOLO_NAMES.at(item.class_id)) == cfg.includeObjects.end();
+					       }),
+				detectedObjects.end()
+				);
+	}
 
 	if(detectedObjects.empty()) {
 	  continue;
@@ -126,7 +125,7 @@ int main(int argc, char** argv) {
 	// Check if lastMqttTrigger is either uninitialized or exceeds cooldown
         const bool cooldownElapsed =
 	  lastMqttTrigger == std::chrono::steady_clock::time_point::min() ||
-	  std::chrono::duration_cast<std::chrono::seconds>(now - lastMqttTrigger).count() >= cfg.detection_cooldown_seconds;
+	  std::chrono::duration_cast<std::chrono::seconds>(now - lastMqttTrigger).count() >= cfg.mqtt_cooldown_seconds;
 
         if(!cooldownElapsed) {
 	  continue;

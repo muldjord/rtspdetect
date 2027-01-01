@@ -67,7 +67,7 @@ bool MotionDetector::detectRegion(const cv::Mat& region,
     100.0 * static_cast<double>(changedPixels) /
     static_cast<double>(gray.total());
 
-  printf("Motion percentage: %f\n", changedPercent);
+  printf("Motion percentage in %s: %f\n", areaName.c_str(), changedPercent);
   
   // Always advance the reference frame, even when motion is detected.
   previousGray_[areaName] = gray.clone();
@@ -82,7 +82,7 @@ bool MotionDetector::detect(const cv::Mat& frame, std::string* detectedArea)
 
   bool motionFound = false;
 
-  if(config_.areas.empty()) {
+  if(config_.motionAreas.empty()) {
     motionFound = detectRegion(frame, "full_frame");
 
     if(motionFound && detectedArea) {
@@ -93,7 +93,7 @@ bool MotionDetector::detect(const cv::Mat& frame, std::string* detectedArea)
   }
 
   // Evaluate every configured area on every call.
-  for(const auto& area : config_.areas) {
+  for(const auto& area : config_.motionAreas) {
     const cv::Rect roi(area.x, area.y, area.w, area.h);
 
     if(roi.x < 0 || roi.y < 0 ||
