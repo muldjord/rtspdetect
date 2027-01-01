@@ -7,18 +7,13 @@ reconnect_seconds = 5
 
 [motion]
 enabled = true
-# Pixel intensity difference (0-255) required to consider a pixel changed.
-pixel_threshold = 25
-# Also require this percentage of the area to have changed.
-min_changed_percent = 0.15
-# Keep YOLO active this long after the most recent motion.
-yolo_active_seconds = 30
+pixel_threshold = 10
+min_changed_percent = 2.0
+yolo_active_seconds = 10
 
 [detection]
-cooldown_seconds = 10
-
 yolo_onnx_path = /opt/rtspdetect/models/yolo26s.onnx
-# The input width and height for the yolo model is dependant on how it was exported to onnx
+yolo_include_objects = bird,cat
 yolo_input_width = 640
 yolo_input_height = 640
 yolo_confidence_threshold = 0.70
@@ -44,15 +39,29 @@ device_id = rtspdetect
 device_name = RTSP Stream ONNX Detector
 
 publish_initial_off = true
+cooldown_seconds = 20
 
-# Add as many detection [areaN] sections as needed. x/y are the top-left pixel coordinates.
-[area1]
+# Add as many motion detection [motionareaN] sections as needed. x/y are the top-left pixel coordinates.
+[motionarea1]
+x = 1051
+y = 161
+w = 333
+h = 92
+
+[motionarea2]
+x = 1171
+y = 313
+w = 143
+h = 141
+
+# Add as many yolo detection [yoloareaN] sections as needed. x/y are the top-left pixel coordinates.
+[yoloarea1]
 x = 800
 y = 150
 w = 640
 h = 480
 
-[area2]
+[yoloarea2]
 x = 736
 y = 596
 w = 640
