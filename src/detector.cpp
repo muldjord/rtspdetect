@@ -384,5 +384,5 @@ void Detector::identifyBirdSpecies(const cv::Mat& frame, ObjectDetection& detect
   const float confidence = static_cast<float>(probabilities[bestIndex] / sum);
   detection.speciesConfidence = confidence;
   detection.species =
-    confidence >= cfg_.bird_species_confidence_threshold?birdLabels_[bestIndex]:"bird";
+    confidence >= cfg_.bird_species_confidence_threshold?birdLabels_[bestIndex]:"unknown";
 }
