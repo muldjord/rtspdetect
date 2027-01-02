@@ -117,6 +117,15 @@ Sets the cooldown period after an MQTT message has been send to the configured M
 
 `cooldown_seconds = 20`
 
+### Section `export`
+Sets whether to export each detection as a JPEG. It will export using the filename `date-object-area.jpg`.
+
+`enabled = false`
+
+The export path for the exported JPEGs.
+
+`path = PATH`
+
 ### `motionareaN`sections
 Each of these define an area that will be processed for motion detection. So if a bird often lands on a specific static branch you could add that area. Add as many as you like starting at `[motionarea1]` then `[motionarea2]` and so on. x/y are the top-left pixel coordinates. w/h are the width and height expanding rightwards and down from the x/y coordinate.
 ```

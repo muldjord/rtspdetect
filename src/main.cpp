@@ -122,6 +122,30 @@ int main(int argc, char** argv) {
 	  }
         }
 
+	if(cfg.export_enabled) {
+	  for(const auto &detectedObject: detectedObjects) {
+	    const cv::Mat image = frame(detectedObject.box);
+	    std::string objectName = YOLO_NAMES.at(detectedObject.class_id);
+	    if(objectName == "bird") {
+	      objectName += "_" + detectedObject.species;
+	    }
+	    auto t = std::time(nullptr);
+	    auto tm = *std::localtime(&t);
+
+	    std::ostringstream oss;
+	    oss << std::put_time(&tm, "%Y%m%d_%H%M%S");
+	    auto dateStr = oss.str();
+
+	    std::string exportFile = cfg.export_path + "/" + dateStr + "-" + objectName + "-" + detectedObject.area + ".jpg";
+
+	    if(cv::imwrite(exportFile.c_str(), image)) {
+	      printf("Exported to: %s\n", exportFile.c_str());
+	    } else {
+	      printf("Couldn't export to: %s\n", exportFile.c_str());
+	    }
+	  }
+	}
+
 	// Check if lastMqttTrigger is either uninitialized or exceeds cooldown
         const bool cooldownElapsed =
 	  lastMqttTrigger == std::chrono::steady_clock::time_point::min() ||

@@ -53,6 +53,10 @@ public:
   bool mqtt_publish_initial_off = true;
   int mqtt_cooldown_seconds = 20;
 
+  // export related
+  bool export_enabled = false;
+  std::string export_path = "exports";
+  
   // motionareaN related
   std::vector<DetectionArea> motionAreas;
   // yoloareaN related

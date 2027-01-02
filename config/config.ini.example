@@ -41,6 +41,10 @@ device_name = RTSP Stream ONNX Detector
 publish_initial_off = true
 cooldown_seconds = 20
 
+[export]
+enabled = false
+path = exports
+
 # Add as many motion detection [motionareaN] sections as needed. x/y are the top-left pixel coordinates.
 [motionarea1]
 x = 1051

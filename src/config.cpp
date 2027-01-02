@@ -50,6 +50,10 @@ Config::Config(const std::string& path) {
   mqtt_publish_initial_off = config.get<bool>("mqtt", "publish_initial_off", true);
   mqtt_cooldown_seconds = config.get<int>("mqtt", "cooldown_seconds", 20);
 
+  // Export section
+  export_enabled = config.get<bool>("export", "enabled", false);
+  export_path = config.get<std::string>("export", "path", "exports");
+
   // Parse which objects to include
   std::string yolo_include_objects = config.get<std::string>("detection", "yolo_include_objects", "");
   if(yolo_include_objects != "") {
